@@ -99,7 +99,7 @@ export function FormField({ field, value, onChange, error }: FormFieldProps) {
                   <RadioGroupItem value={option.value} id={option.value} />
                   <Label
                     htmlFor={option.value}
-                    className="font-normal cursor-pointer"
+                    className="font-normal cursor-pointer text-foreground"
                   >
                     {option.label}
                   </Label>
@@ -128,7 +128,7 @@ export function FormField({ field, value, onChange, error }: FormFieldProps) {
                 />
                 <Label
                   htmlFor={option.value}
-                  className="font-normal cursor-pointer"
+                  className="font-normal cursor-pointer text-foreground"
                 >
                   {option.label}
                 </Label>
@@ -145,7 +145,7 @@ export function FormField({ field, value, onChange, error }: FormFieldProps) {
               checked={value || false}
               onCheckedChange={onChange}
             />
-            <Label htmlFor={field.id} className="font-normal cursor-pointer">
+            <Label htmlFor={field.id} className="font-normal cursor-pointer text-foreground">
               {field.label}
             </Label>
           </div>
@@ -242,13 +242,13 @@ export function FormField({ field, value, onChange, error }: FormFieldProps) {
   return (
     <div className="space-y-3">
       {field.type !== "checkbox" && (
-        <Label className="text-base">
+        <Label className="text-base text-foreground">
           {field.label}
           {field.required && <span className="text-destructive ml-1">*</span>}
         </Label>
       )}
       {field.description && (
-        <p className="text-sm text-muted-foreground">{field.description}</p>
+        <p className="text-sm text-muted-foreground/90">{field.description}</p>
       )}
       {renderField()}
       {error && <p className="text-sm text-destructive">{error}</p>}

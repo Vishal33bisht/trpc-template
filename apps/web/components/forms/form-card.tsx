@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { formatDate } from "~/lib/utils";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -24,7 +27,9 @@ import {
   Trash2,
   ExternalLink,
   BarChart3,
+  TrendingUp,
 } from "lucide-react";
+import { ThemeBadge, getThemeFromIndex, getThemeMeta } from "~/components/ui/theme-badge";
 
 interface FormCardProps {
   form: {
@@ -35,8 +40,10 @@ interface FormCardProps {
     status: "draft" | "published" | "archived";
     visibility: "public" | "unlisted";
     createdAt: Date | string | null;
+    theme?: any;
   };
   responseCount?: number;
+  index?: number;
   onEdit: (formId: string) => void;
   onDelete: (formId: string) => void;
   onClone: (formId: string) => void;
@@ -46,16 +53,44 @@ interface FormCardProps {
 export function FormCard({
   form,
   responseCount = 0,
+  index = 0,
   onEdit,
   onDelete,
   onClone,
   onTogglePublish,
 }: FormCardProps) {
+  const themeValue =
+    form.theme?.slug ||
+    form.theme?.name ||
+    form.theme?.config?.name ||
+    form.theme?.themeName;
+  const theme = themeValue ? getThemeMeta(themeValue) : getThemeFromIndex(index);
+
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.06 }}
+      whileHover={{
+        scale: 1.02,
+        boxShadow: `0 0 24px ${theme.primary}42`,
+      }}
+      className="h-full rounded-lg"
+    >
+    <Card className="h-full overflow-hidden transition-shadow">
+      <div className="h-1 w-full" style={{ background: `linear-gradient(90deg, ${theme.primary}, ${theme.accent})` }} />
       <CardHeader>
         <div className="flex items-start justify-between">
           <div className="space-y-1 flex-1">
+            <div className="mb-2 flex items-center gap-2">
+              <ThemeBadge theme={theme.slug} />
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                <span
+                  className={`h-2 w-2 rounded-full ${form.status === "published" ? "animate-pulse bg-green-500" : "bg-muted-foreground/50"}`}
+                />
+                {form.status}
+              </span>
+            </div>
             <CardTitle className="line-clamp-1">{form.title}</CardTitle>
             <CardDescription className="line-clamp-2">
               {form.description || "No description"}
@@ -122,8 +157,14 @@ export function FormCard({
             </Badge>
             <Badge variant="outline">{form.visibility}</Badge>
           </div>
-          <div className="text-muted-foreground">
-            {responseCount} responses
+          <div className="text-right">
+            <div className="text-lg font-black leading-none" style={{ color: theme.primary }}>
+              {responseCount}
+            </div>
+            <div className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <TrendingUp className="h-3 w-3 text-green-500" />
+              responses
+            </div>
           </div>
         </div>
         <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
@@ -140,5 +181,6 @@ export function FormCard({
         </div>
       </CardContent>
     </Card>
+    </motion.div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import { Plus, Search, Filter } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -193,12 +194,18 @@ export default function FormsPage() {
           ))}
         </div>
       ) : filteredForms && filteredForms.length > 0 ? (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredForms.map((form) => (
+        <motion.div
+          initial="hidden"
+          animate="show"
+          variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1 } } }}
+          className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+        >
+          {filteredForms.map((form, index) => (
             <FormCard
               key={form.id}
               form={form}
               responseCount={0} // We'll add this count later via analytics
+              index={index}
               onEdit={(formId) =>
                 router.push(`/dashboard/forms/${formId}/edit`)
               }
@@ -207,7 +214,7 @@ export default function FormsPage() {
               onTogglePublish={handleTogglePublish}
             />
           ))}
-        </div>
+        </motion.div>
       ) : (
         <div className="text-center py-12">
           <div className="mx-auto max-w-md space-y-4">

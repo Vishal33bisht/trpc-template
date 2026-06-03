@@ -80,19 +80,19 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
+  --background: oklch(0.16 0.035 250);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: oklch(0.205 0.035 255);
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
+  --popover: oklch(0.205 0.035 255);
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
+  --primary-foreground: oklch(0.205 0.035 255);
+  --secondary: oklch(0.255 0.04 255);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
+  --muted: oklch(0.255 0.04 255);
+  --muted-foreground: oklch(0.76 0.045 250);
+  --accent: oklch(0.29 0.055 260);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
@@ -103,7 +103,7 @@
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
+  --sidebar: oklch(0.19 0.04 255);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -119,5 +119,136 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  .gradient-shift {
+    background-size: 220% 220%;
+    animation: gradient-shift 12s ease infinite;
+  }
+
+  .float-slow {
+    animation: float-slow 7s ease-in-out infinite;
+  }
+
+  .float-medium {
+    animation: float-slow 5.5s ease-in-out infinite;
+  }
+
+  .themed-form-surface [role="progressbar"] > div {
+    background: var(--form-accent);
+  }
+
+  .themed-form-surface {
+    color: var(--form-page-text);
+  }
+
+  .themed-form-surface .text-muted-foreground {
+    color: color-mix(in srgb, var(--form-page-text) 78%, transparent);
+  }
+
+  .themed-form-surface .themed-form-card,
+  .themed-form-surface form > div[id^="field-"] {
+    color: var(--form-card-text) !important;
+  }
+
+  .themed-form-surface .themed-form-card *:not(svg):not(path),
+  .themed-form-surface form > div[id^="field-"] *:not(svg):not(path) {
+    color: var(--form-card-text) !important;
+  }
+
+  .themed-form-surface .themed-form-card label,
+  .themed-form-surface .themed-form-card span,
+  .themed-form-surface form > div[id^="field-"] label,
+  .themed-form-surface form > div[id^="field-"] h1,
+  .themed-form-surface form > div[id^="field-"] h2,
+  .themed-form-surface form > div[id^="field-"] h3,
+  .themed-form-surface form > div[id^="field-"] span {
+    color: var(--form-card-text) !important;
+  }
+
+  .themed-form-surface .themed-form-card .text-muted-foreground,
+  .themed-form-surface .themed-form-card .text-muted-foreground *,
+  .themed-form-surface form > div[id^="field-"] .text-muted-foreground,
+  .themed-form-surface form > div[id^="field-"] .text-muted-foreground * {
+    color: var(--form-card-muted) !important;
+  }
+
+  .themed-form-surface form > div[id^="field-"] .text-destructive,
+  .themed-form-surface form > div[id^="field-"] .text-destructive * {
+    color: var(--destructive) !important;
+  }
+
+  .themed-form-surface input,
+  .themed-form-surface textarea,
+  .themed-form-surface select {
+    background: #ffffff;
+    color: #0f172a !important;
+    border-color: color-mix(in srgb, var(--form-primary) 20%, #cbd5e1) !important;
+  }
+
+  .themed-form-surface input::placeholder,
+  .themed-form-surface textarea::placeholder {
+    color: #64748b !important;
+  }
+
+  .themed-form-surface [role="radio"],
+  .themed-form-surface [role="checkbox"],
+  .themed-form-surface input[type="radio"],
+  .themed-form-surface input[type="checkbox"] {
+    background: #ffffff;
+    border-color: #94a3b8 !important;
+  }
+
+  .themed-form-surface form > div > button[type="submit"] {
+    background: var(--form-primary);
+    color: var(--form-button-text);
+    border-color: var(--form-primary);
+    box-shadow: 0 18px 45px color-mix(in srgb, var(--form-primary) 28%, transparent);
+  }
+
+  .themed-form-surface form > div > button[type="submit"]:hover {
+    filter: brightness(1.08);
+  }
+
+  .themed-form-surface form > div[id^="field-"] {
+    background: color-mix(in srgb, var(--form-card) 92%, transparent);
+    border-color: color-mix(in srgb, var(--form-primary) 28%, transparent);
+    box-shadow: 0 20px 60px color-mix(in srgb, var(--form-primary) 10%, transparent);
+    animation: field-rise 0.55s ease both;
+  }
+}
+
+@keyframes gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-18px);
+  }
+}
+
+@keyframes field-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

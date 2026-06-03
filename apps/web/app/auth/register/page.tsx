@@ -44,8 +44,11 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 export default function RegisterPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const { data: authenticationMethods } =
-    trpc.auth.getAuthenticationMethods.useQuery();
+  const {
+    data: authenticationMethods,
+    isLoading: isLoadingAuthenticationMethods,
+    error: authenticationMethodsError,
+  } = trpc.auth.getAuthenticationMethods.useQuery();
   const googleAuthUrl = authenticationMethods?.find(
     (method) => method.provider === "GOOGLE_OAUTH"
   )?.authUrl;
@@ -77,6 +80,16 @@ export default function RegisterPage() {
   };
 
   const handleGoogleSignUp = () => {
+    if (authenticationMethodsError) {
+      toast.error("Could not reach the API. Please make sure the backend is running.");
+      return;
+    }
+
+    if (isLoadingAuthenticationMethods) {
+      toast.info("Checking Google sign-up configuration...");
+      return;
+    }
+
     if (!googleAuthUrl) {
       toast.error("Google sign-up is not configured");
       return;
@@ -165,10 +178,12 @@ export default function RegisterPage() {
             variant="outline"
             className="w-full"
             onClick={handleGoogleSignUp}
-            disabled={!googleAuthUrl || isLoading}
+            disabled={isLoading}
           >
             <Chrome className="mr-2 h-4 w-4" />
-            Sign up with Google
+            {isLoadingAuthenticationMethods
+              ? "Checking Google..."
+              : "Sign up with Google"}
           </Button>
 
           <div className="text-sm text-center text-muted-foreground">

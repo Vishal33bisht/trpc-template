@@ -33,8 +33,11 @@ type LoginFormData = z.infer<typeof loginSchema>;
 export default function LoginPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const { data: authenticationMethods } =
-    trpc.auth.getAuthenticationMethods.useQuery();
+  const {
+    data: authenticationMethods,
+    isLoading: isLoadingAuthenticationMethods,
+    error: authenticationMethodsError,
+  } = trpc.auth.getAuthenticationMethods.useQuery();
   const googleAuthUrl = authenticationMethods?.find(
     (method) => method.provider === "GOOGLE_OAUTH"
   )?.authUrl;
@@ -65,6 +68,16 @@ export default function LoginPage() {
   };
 
   const handleGoogleSignIn = () => {
+    if (authenticationMethodsError) {
+      toast.error("Could not reach the API. Please make sure the backend is running.");
+      return;
+    }
+
+    if (isLoadingAuthenticationMethods) {
+      toast.info("Checking Google sign-in configuration...");
+      return;
+    }
+
     if (!googleAuthUrl) {
       toast.error("Google sign-in is not configured");
       return;
@@ -124,14 +137,16 @@ export default function LoginPage() {
             variant="outline"
             className="w-full"
             onClick={handleGoogleSignIn}
-            disabled={!googleAuthUrl || isLoading}
+            disabled={isLoading}
           >
             <Chrome className="mr-2 h-4 w-4" />
-            Continue with Google
+            {isLoadingAuthenticationMethods
+              ? "Checking Google..."
+              : "Continue with Google"}
           </Button>
 
           <div className="text-sm text-center text-muted-foreground">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <Link href="/auth/register" className="text-primary hover:underline">
               Sign up
             </Link>

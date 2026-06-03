@@ -3,12 +3,11 @@
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
-  Save,
   Eye,
   Settings,
-  Palette,
   ExternalLink,
 } from "lucide-react";
 import { Button } from "~/components/ui/button";
@@ -53,8 +52,8 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Switch } from "~/components/ui/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { Card, CardContent } from "~/components/ui/card";
+import { ThemeBadge, getThemeFromIndex, getThemeMeta } from "~/components/ui/theme-badge";
 
 export default function FormBuilderPage({
   params,
@@ -229,6 +228,10 @@ export default function FormBuilderPage({
 
   const { form, fields } = formData;
   const selectedField = fields.find((f) => f.id === selectedFieldId) || null;
+  const selectedThemeId = (form.theme as any)?.themeId;
+  const selectedTheme = themes?.find((theme) => theme.id === selectedThemeId);
+  const themeName = selectedTheme?.name || (form.theme as any)?.config?.name || "Silicon Valley";
+  const activeTheme = getThemeMeta(themeName);
 
   return (
     <div className="space-y-6">
@@ -289,7 +292,16 @@ export default function FormBuilderPage({
         </TabsList>
 
         {/* Build Tab */}
-        <TabsContent value="build" className="space-y-6">
+        <AnimatePresence mode="wait">
+        {activeTab === "build" && (
+        <TabsContent value="build" className="space-y-6" forceMount>
+          <motion.div
+            key="build"
+            initial={{ opacity: 0, x: -16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 16 }}
+            transition={{ duration: 0.22 }}
+          >
           <div className="grid gap-6 lg:grid-cols-3">
             {/* Left Panel - Fields List */}
             <div className="lg:col-span-1 space-y-4">
@@ -319,13 +331,18 @@ export default function FormBuilderPage({
                       </Card>
                     ) : (
                       fields.map((field) => (
-                        <FieldCard
+                        <div
                           key={field.id}
-                          field={field}
-                          isActive={selectedFieldId === field.id}
-                          onClick={() => setSelectedFieldId(field.id)}
-                          onDelete={() => handleDeleteField(field.id)}
-                        />
+                          className="rounded-lg border-l-4 transition-all"
+                          style={{ borderLeftColor: activeTheme.primary }}
+                        >
+                          <FieldCard
+                            field={field}
+                            isActive={selectedFieldId === field.id}
+                            onClick={() => setSelectedFieldId(field.id)}
+                            onDelete={() => handleDeleteField(field.id)}
+                          />
+                        </div>
                       ))
                     )}
                   </div>
@@ -335,19 +352,49 @@ export default function FormBuilderPage({
 
             {/* Right Panel - Field Editor */}
             <div className="lg:col-span-2">
-              <FieldEditor
-                field={selectedField}
-                onSave={handleUpdateField}
-                onClose={() => setSelectedFieldId(null)}
-              />
+              <div className="space-y-3">
+                <div className="flex items-center justify-between rounded-lg border bg-card p-4 shadow-sm">
+                  <div>
+                    <p className="text-xs font-semibold uppercase text-muted-foreground">Live theme</p>
+                    <ThemeBadge theme={activeTheme.slug} className="mt-2" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {[activeTheme.primary, activeTheme.accent, "#0f172a", "#ffffff"].map((color) => (
+                      <span
+                        key={color}
+                        className="h-7 w-7 rounded-full border shadow-sm"
+                        style={{ background: color }}
+                      />
+                    ))}
+                  </div>
+                </div>
+                <FieldEditor
+                  field={selectedField}
+                  onSave={handleUpdateField}
+                  onClose={() => setSelectedFieldId(null)}
+                />
+              </div>
             </div>
           </div>
+          </motion.div>
         </TabsContent>
+        )}
 
         {/* Preview Tab */}
-        <TabsContent value="preview">
-          <FormPreview form={form} fields={fields} />
+        {activeTab === "preview" && (
+        <TabsContent value="preview" forceMount>
+          <motion.div
+            key="preview"
+            initial={{ opacity: 0, x: 16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -16 }}
+            transition={{ duration: 0.22 }}
+          >
+            <FormPreview form={form} fields={fields} />
+          </motion.div>
         </TabsContent>
+        )}
+        </AnimatePresence>
       </Tabs>
 
       {/* Settings Dialog */}
@@ -465,7 +512,9 @@ export default function FormBuilderPage({
             <div className="space-y-4">
               <h4 className="font-semibold">Theme</h4>
               <div className="grid grid-cols-2 gap-3">
-                {themes?.map((theme) => (
+                {themes?.map((theme, index) => {
+                  const meta = getThemeMeta(theme.name) || getThemeFromIndex(index);
+                  return (
                   <button
                     key={theme.id}
                     type="button"
@@ -474,14 +523,26 @@ export default function FormBuilderPage({
                         theme: { themeId: theme.id },
                       })
                     }
-                    className="p-4 border rounded-lg text-left hover:bg-muted transition-colors"
+                    className="rounded-lg border p-4 text-left transition-all hover:-translate-y-0.5 hover:bg-muted"
+                    style={{
+                      borderColor: selectedThemeId === theme.id ? meta.primary : undefined,
+                      boxShadow: selectedThemeId === theme.id ? `0 0 18px ${meta.primary}33` : undefined,
+                    }}
                   >
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <ThemeBadge theme={meta.slug} />
+                      <div className="flex items-center gap-1">
+                        {[meta.primary, meta.accent].map((color) => (
+                          <span key={color} className="h-4 w-4 rounded-full border" style={{ background: color }} />
+                        ))}
+                      </div>
+                    </div>
                     <p className="font-medium">{theme.name}</p>
                     <p className="text-xs text-muted-foreground capitalize">
                       {theme.category}
                     </p>
                   </button>
-                ))}
+                )})}
               </div>
             </div>
           </div>

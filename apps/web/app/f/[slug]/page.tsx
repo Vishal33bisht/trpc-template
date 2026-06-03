@@ -1,8 +1,11 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import confetti from "canvas-confetti";
+import type { CSSProperties } from "react";
 import { Sparkles, AlertCircle, CheckCircle2 } from "lucide-react";
+import { motion } from "framer-motion";
 import { Button } from "~/components/ui/button";
 import {
   Card,
@@ -18,6 +21,17 @@ import { trpc } from "~/trpc/client";
 import { FormRenderer } from "~/components/forms/form-renderer";
 import { Skeleton } from "~/components/ui/skeleton";
 import { toast } from "sonner";
+import { THEME_META, ThemeBadge, getThemeMeta } from "~/components/ui/theme-badge";
+
+type ThemeConfig = {
+  name?: string;
+  primaryColor?: string;
+  backgroundColor?: string;
+  cardColor?: string;
+  textColor?: string;
+  accentColor?: string;
+  fontFamily?: string;
+};
 
 export default function PublicFormPage({
   params,
@@ -40,6 +54,16 @@ export default function PublicFormPage({
     },
   });
 
+  useEffect(() => {
+    if (!isSubmitted) return;
+    confetti({
+      particleCount: 140,
+      spread: 78,
+      origin: { y: 0.62 },
+      colors: ["#ff00ff", "#00ffff", "#fcee09", "#7aa2f7"],
+    });
+  }, [isSubmitted]);
+
   const handleSubmit = async (answers: Array<{ fieldId: string; value: any }>) => {
     if (!formData?.form) return;
 
@@ -50,9 +74,32 @@ export default function PublicFormPage({
     });
   };
 
-  // Apply theme if available
   const theme = formData?.form.theme as any;
-  const themeConfig = theme?.themeId ? {} : theme?.config || {};
+  const themeConfig = useMemo<ThemeConfig>(() => {
+    const config = theme?.config || (!theme?.themeId ? theme : null) || {};
+    const meta = getThemeMeta(config.name || config.slug || config.theme || "silicon-valley");
+    return {
+      name: config.name || meta.name,
+      primaryColor: config.primaryColor || meta.primary,
+      backgroundColor: config.backgroundColor || "#08111f",
+      cardColor: config.cardColor || "rgba(255,255,255,0.9)",
+      textColor: config.textColor || "#0f172a",
+      accentColor: config.accentColor || meta.accent,
+      fontFamily: config.fontFamily || "inherit",
+    };
+  }, [theme]);
+
+  const themeStyle = {
+    "--form-primary": themeConfig.primaryColor,
+    "--form-accent": themeConfig.accentColor,
+    "--form-card": themeConfig.cardColor,
+    "--form-page-text": "#f8fafc",
+    "--form-card-text": "#0f172a",
+    "--form-card-muted": "#475569",
+    "--form-button-text": "#ffffff",
+    color: "#f8fafc",
+    fontFamily: themeConfig.fontFamily,
+  } as CSSProperties;
 
   if (isLoading) {
     return (
@@ -101,8 +148,13 @@ export default function PublicFormPage({
   // Success state
   if (isSubmitted) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="max-w-md w-full">
+      <div className="gradient-shift flex min-h-screen items-center justify-center px-4" style={{
+        ...themeStyle,
+        background: `linear-gradient(135deg, ${themeConfig.backgroundColor}, ${themeConfig.primaryColor}22, ${themeConfig.accentColor}22)`,
+        backgroundSize: "220% 220%",
+      }}>
+        <motion.div initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
+        <Card className="w-full max-w-md border-white/25 bg-white/90 shadow-2xl backdrop-blur">
           <CardHeader>
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10">
               <CheckCircle2 className="h-6 w-6 text-green-500" />
@@ -142,35 +194,41 @@ export default function PublicFormPage({
             </div>
           </CardContent>
         </Card>
+        </motion.div>
       </div>
     );
   }
 
-  // Main form view
+  const themeSlug =
+    Object.values(THEME_META).find((meta) => meta.name === themeConfig.name)?.slug ||
+    "silicon-valley";
+
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b sticky top-0 bg-background/95 backdrop-blur z-10">
+    <div
+      className="gradient-shift themed-form-surface min-h-screen"
+      style={{
+        ...themeStyle,
+        background: `linear-gradient(135deg, ${themeConfig.backgroundColor}, ${themeConfig.primaryColor}18, ${themeConfig.accentColor}20)`,
+        backgroundSize: "220% 220%",
+      }}
+    >
+      <header className="sticky top-0 z-10 border-b border-white/15 bg-background/80 backdrop-blur-xl">
         <div className="container mx-auto px-4 py-4">
-          <Link href="/" className="flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-primary" />
+          <Link href="/" className="flex items-center gap-2 text-foreground">
+            <Sparkles className="h-6 w-6" style={{ color: themeConfig.primaryColor }} />
             <span className="text-xl font-bold">FormCraft</span>
           </Link>
         </div>
       </header>
 
-      {/* Form Content */}
       <main className="container mx-auto px-4 py-12 max-w-3xl">
-        {/* Form Header */}
-        <div className="mb-8 space-y-2">
-          <h1 className="text-4xl font-bold">{form.title}</h1>
-          {form.description && (
-            <p className="text-lg text-muted-foreground">{form.description}</p>
-          )}
-        </div>
+        <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="mb-8 space-y-3">
+          <ThemeBadge theme={themeSlug} className="bg-white/75" />
+          <h1 className="text-4xl font-black tracking-tight md:text-5xl">{form.title}</h1>
+          {form.description && <p className="text-lg opacity-75">{form.description}</p>}
+        </motion.div>
 
-        {/* Optional email input */}
-        <Card className="mb-8">
+        <Card className="themed-form-card mb-8 border-white/30 bg-white/85 shadow-xl backdrop-blur">
           <CardContent className="pt-6">
             <div className="space-y-2">
               <Label htmlFor="respondentEmail">
@@ -184,13 +242,12 @@ export default function PublicFormPage({
                 onChange={(e) => setRespondentEmail(e.target.value)}
               />
               <p className="text-sm text-muted-foreground">
-                We'll send you a confirmation and updates if provided.
+                We&apos;ll send you a confirmation and updates if provided.
               </p>
             </div>
           </CardContent>
         </Card>
 
-        {/* Warning if expired or limit reached */}
         {form.expiresAt && new Date(form.expiresAt) < new Date() && (
           <Alert variant="destructive" className="mb-6">
             <AlertCircle className="h-4 w-4" />
@@ -201,16 +258,16 @@ export default function PublicFormPage({
           </Alert>
         )}
 
-        {/* Form Fields */}
-        <FormRenderer
-          fields={fields}
-          onSubmit={handleSubmit}
-          isSubmitting={submitResponseMutation.isPending}
-          theme={themeConfig}
-        />
+        <motion.div initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1 } } }}>
+          <FormRenderer
+            fields={fields}
+            onSubmit={handleSubmit}
+            isSubmitting={submitResponseMutation.isPending}
+            theme={themeConfig}
+          />
+        </motion.div>
 
-        {/* Footer */}
-        <div className="mt-12 pt-8 border-t text-center">
+        <div className="mt-12 border-t border-white/25 pt-8 text-center">
           <p className="text-sm text-muted-foreground">
             This form is powered by{" "}
             <Link href="/" className="text-primary hover:underline">

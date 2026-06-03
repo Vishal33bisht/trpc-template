@@ -1,4 +1,5 @@
 "use client";
+import { motion } from "framer-motion";
 import { BarChart3, Compass } from "lucide-react";
 import { FileText, MessageSquare, CheckCircle, FileEdit } from "lucide-react";
 import { StatsCard } from "~/components/dashboard/stats-card";
@@ -15,6 +16,7 @@ import { trpc } from "~/trpc/client";
 import Link from "next/link";
 import { formatDate } from "~/lib/utils";
 import { Skeleton } from "~/components/ui/skeleton";
+import { ThemeBadge, getThemeFromIndex } from "~/components/ui/theme-badge";
 
 export default function DashboardPage() {
   const { data: stats, isLoading: statsLoading } =
@@ -29,7 +31,7 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-3xl font-bold">Dashboard</h1>
           <p className="text-muted-foreground">
-            Welcome back! Here's what's happening with your forms.
+            Welcome back! Here&apos;s what&apos;s happening with your forms.
           </p>
         </div>
 
@@ -52,45 +54,41 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Dashboard</h1>
           <p className="text-muted-foreground">
-            Welcome back! Here's what's happening with your forms.
+            Welcome back! Here&apos;s what&apos;s happening with your forms.
           </p>
         </div>
         <Link href="/dashboard/forms">
           <Button>Create New Form</Button>
         </Link>
-      </div>
+      </motion.div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatsCard
-          title="Total Forms"
-          value={stats?.totalForms || 0}
-          icon={FileText}
-          description="All your forms"
-        />
-        <StatsCard
-          title="Total Responses"
-          value={stats?.totalResponses || 0}
-          icon={MessageSquare}
-          description="Across all forms"
-        />
-        <StatsCard
-          title="Published Forms"
-          value={stats?.publishedForms || 0}
-          icon={CheckCircle}
-          description="Live and accepting responses"
-        />
-        <StatsCard
-          title="Draft Forms"
-          value={stats?.draftForms || 0}
-          icon={FileEdit}
-          description="Work in progress"
-        />
-      </div>
+      <motion.div
+        initial="hidden"
+        animate="show"
+        variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08 } } }}
+        className="grid gap-4 md:grid-cols-2 lg:grid-cols-4"
+      >
+        {[
+          { title: "Total Forms", value: stats?.totalForms || 0, icon: FileText, description: "All your forms", color: "#4F46E5" },
+          { title: "Total Responses", value: stats?.totalResponses || 0, icon: MessageSquare, description: "Across all forms", color: "#06b6d4" },
+          { title: "Published Forms", value: stats?.publishedForms || 0, icon: CheckCircle, description: "Live and accepting responses", color: "#22c55e" },
+          { title: "Draft Forms", value: stats?.draftForms || 0, icon: FileEdit, description: "Work in progress", color: "#f582ae" },
+        ].map((stat) => (
+          <motion.div
+            key={stat.title}
+            variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } }}
+            whileHover={{ scale: 1.02, boxShadow: `0 0 22px ${stat.color}33` }}
+            className="rounded-lg"
+          >
+            <StatsCard {...stat} />
+          </motion.div>
+        ))}
+      </motion.div>
 
       {/* Recent Forms */}
       <div className="grid gap-6 lg:grid-cols-2">
@@ -118,10 +116,13 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                {recentForms.map((form) => (
+                {recentForms.map((form, index) => {
+                  const theme = getThemeFromIndex(index);
+                  return (
                   <div
                     key={form.id}
-                    className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+                    className="flex items-center justify-between rounded-lg border p-4 transition-all hover:-translate-y-0.5 hover:bg-muted/50"
+                    style={{ borderLeft: `4px solid ${theme.primary}` }}
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
@@ -142,6 +143,7 @@ export default function DashboardPage() {
                         >
                           {form.status}
                         </Badge>
+                        <ThemeBadge theme={theme.slug} />
                       </div>
                       <p className="text-sm text-muted-foreground">
                         Created {formatDate(form.createdAt)}
@@ -153,7 +155,7 @@ export default function DashboardPage() {
                       </Button>
                     </Link>
                   </div>
-                ))}
+                )})}
               </div>
             )}
           </CardContent>
@@ -182,7 +184,7 @@ export default function DashboardPage() {
                 {stats.topForms.map((form, index) => (
                   <div
                     key={form.formId}
-                    className="flex items-center justify-between p-4 border rounded-lg"
+                    className="flex items-center justify-between rounded-lg border p-4 transition-all hover:bg-muted/50"
                   >
                     <div className="flex items-center gap-3">
                       <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
