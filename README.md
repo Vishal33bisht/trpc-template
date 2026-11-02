@@ -174,3 +174,31 @@ CORS_ORIGINS=<deployed-frontend-url>
 NEXT_PUBLIC_API_URL=<deployed-api-url>/trpc
 NEXT_PUBLIC_API_DOCS_URL=<deployed-api-url>/docs
 ```
+
+
+## DevOps & Deployment Architecture
+
+### 1. Docker & Container Orchestration
+The monorepo is containerized using multi-stage Docker builds optimized for Turborepo:
+- **`apps/api/Dockerfile`**: Slim Node.js runtime, unprivileged `nodejs` user, native module support, and Docker health checks (`/health`).
+- **`apps/web/Dockerfile`**: Multi-stage Next.js standalone output (~150MB footprint) running as unprivileged `nextjs` user.
+- **`docker-compose.yml`**: Multi-container stack (PostgreSQL 15, API, Web) with healthcheck dependencies and isolated bridge network.
+
+```bash
+# Run full stack with Docker Compose
+docker compose up --build
+
+# Run database only for local dev
+docker compose -f docker-compose.dev.yml up -d
+```
+
+### 2. CI/CD Automation (GitHub Actions)
+- **CI Workflow (`.github/workflows/ci.yml`)**: Automated pipeline verifying linting, TypeScript compilation, Drizzle ORM schema validation with a Postgres test container, and Docker Buildx image creation on every PR.
+- **CD Workflow (`.github/workflows/cd.yml`)**: Automated publishing to GitHub Container Registry (GHCR) with SHA and semver tagging, paired with Aqua Security Trivy container vulnerability scanning.
+
+### 3. Kubernetes Deployment (`k8s/`)
+Declarative Kubernetes architecture:
+- `postgres.yaml`: PersistentVolumeClaim (PVC) and database Deployment.
+- `api.yaml` & `web.yaml`: Scalable Deployments with liveness/readiness probes, resource limits/requests (CPU/Memory), and ClusterIP Services.
+- `ingress.yaml`: Ingress controller routing `/api`, `/trpc`, and `/` paths.
+- `kustomization.yaml`: Kustomize configuration for modular environment manifests.
